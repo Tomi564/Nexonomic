@@ -53,6 +53,11 @@ export default config({
           directory: 'public/images/noticias',
           publicPath: '/images/noticias',
         }),
+        youtubeUrl: fields.text({
+          label: 'Link de la entrevista (YouTube)',
+          description:
+            'Opcional. Pegá la URL del video (la del botón Compartir). Al final del artículo aparece el botón "Ver la entrevista completa". No hace falta repetir el link en el texto.',
+        }),
         content: fields.document({
           label: 'Contenido',
           formatting: true,

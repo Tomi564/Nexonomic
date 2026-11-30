@@ -9,6 +9,8 @@ import {
   type NoticiaEntry,
 } from '../../utils/noticias';
 import { articleBodyMarkdownToHtml } from '../../utils/articleBody';
+import { getProgramas, resolveProgramaYoutubeId } from '../../utils/programas';
+import { extractYoutubeId } from '../../utils/youtube';
 import Layout from '../../layouts/Layout.astro';
 
 export const getStaticPaths = (async () => {
@@ -39,6 +41,14 @@ const author = (noticia.data.author ?? '').trim();
 const image = normalizePublicUrl(noticia.data.image);
 const date = formatDate(noticia.data.date);
 const excerpt = noticia.data.excerpt ?? '';
+// Entrevista en video (campo opcional "Link de la entrevista" en Keystatic).
+const youtubeId = extractYoutubeId(noticia.data.youtubeUrl ?? '');
+const youtubeWatchUrl = youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : '';
+// Si ese video también está cargado como programa, se enlaza su ficha.
+const programaRelacionado = youtubeId
+  ? (await getProgramas()).find((p) => resolveProgramaYoutubeId(p.data) === youtubeId)
+  : undefined;
+
 const canonicalUrl = new URL(`/blog/${noticia.slug}/`, Astro.site).href;
 
 const jsonLd = {
@@ -103,6 +113,30 @@ const jsonLd = {
       </header>
 
       <div class="prose prose-invert prose-lg prose-headings:font-serif prose-p:font-sans max-w-none article-md-body" set:html={articleHtml} />
+
+      {youtubeWatchUrl ? (
+        <div class="mt-10 flex flex-col sm:flex-row gap-4">
+          <a
+            href={youtubeWatchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-3 px-8 py-4 bg-action hover:bg-accent text-white font-sans font-bold rounded-full transition-all duration-300 shadow-lg shadow-action/20 hover:shadow-accent/40"
+          >
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5">
+              <path d="M8 5.14v13.72L19 12 8 5.14z" />
+            </svg>
+            Ver la entrevista completa
+          </a>
+          {programaRelacionado ? (
+            <a
+              href={`/programas/${programaRelacionado.slug}`}
+              class="inline-flex items-center justify-center px-8 py-4 border border-white/20 hover:bg-white/5 text-white font-sans font-bold rounded-full transition-all duration-300"
+            >
+              Ficha del episodio
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       <footer class="mt-12 md:mt-16 pt-8 border-t border-white/10">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
