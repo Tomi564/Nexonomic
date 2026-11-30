@@ -8,12 +8,16 @@ import netlify from '@astrojs/netlify';
 
 export default defineConfig({
   site: 'https://nexonomic.com',
-  output: 'server',
+  // Páginas pre-generadas en el build (el contenido se lee del repo en build).
+  // Solo /api/* y /keystatic corren en el servidor (prerender = false).
+  output: 'static',
   adapter: netlify(),
   integrations: [
     tailwind(),
-    react(),
-    sitemap(),
+    react(), // requerido por el panel de Keystatic
+    sitemap({
+      filter: (page) => !page.includes('/keystatic') && !page.includes('/api/'),
+    }),
     keystatic()
   ],
 });

@@ -119,19 +119,5 @@ export default config({
         }),
       },
     }),
-    documentos: collection({
-      label: 'Documentos',
-      slugField: 'title',
-      path: 'src/content/documentos/*',
-      schema: {
-        title: fields.slug({ name: { label: 'Nombre del Documento' } }),
-        file: fields.file({
-          label: 'Archivo PDF/Doc',
-          directory: 'public/files/documentos',
-          publicPath: '/files/documentos',
-        }),
-        description: fields.text({ label: 'Descripción breve', multiline: true }),
-      },
-    }),
   },
 });

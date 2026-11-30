@@ -13,6 +13,12 @@ export function cleanArticleBodySource(raw: string): string {
 	s = s.replace(/(?:^|\n)\s*StartFragment\s*(?:\n|$)/gi, '\n');
 	s = s.replace(/(?:^|\n)\s*EndFragment\s*(?:\n|$)/gi, '\n');
 	s = s.replace(/\u200b/g, '');
+	// Keystatic guarda los saltos de línea manuales como "\" al final de la línea. Un "\" seguido de
+	// una línea que solo tiene "\" es en realidad un cambio de párrafo; y un "\" final suelto se
+	// mostraba como barra literal.
+	s = s.replace(/\\\n\\(?=\n|$)/g, '\n');
+	s = s.replace(/^\\[ \t]*$/gm, '');
+	s = s.replace(/\\(?=[ \t]*(?:\n[ \t]*\n|\s*$))/g, '');
 	return s.trim();
 }
 

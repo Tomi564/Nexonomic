@@ -11,7 +11,7 @@ export function formatDate(dateStr: string | undefined): string {
   });
 }
 
-function coerceFrontmatterValues(obj: Record<string, unknown>): Record<string, string> {
+export function coerceFrontmatterValues(obj: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, val] of Object.entries(obj)) {
     if (val instanceof Date) {
@@ -72,5 +72,16 @@ export async function getNoticias() {
     const slug = path.split('/').pop()!.replace('.mdoc', '');
     const { data, body } = parseFrontmatter(raw);
     return { slug, data, body };
+  });
+}
+
+export type NoticiaEntry = Awaited<ReturnType<typeof getNoticias>>[number];
+
+/** Más recientes primero (fecha YYYY-MM-DD); a igual fecha, por título. */
+export function sortNoticiasRecentFirst<T extends { data: Record<string, string> }>(noticias: T[]): T[] {
+  return [...noticias].sort((a, b) => {
+    const byDate = (b.data.date ?? '').localeCompare(a.data.date ?? '');
+    if (byDate !== 0) return byDate;
+    return (a.data.title ?? '').localeCompare(b.data.title ?? '');
   });
 }

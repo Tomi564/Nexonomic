@@ -1,12 +1,11 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import ContentCard from '../../components/ContentCard.astro';
-import { getNoticias, formatDate, normalizePublicUrl } from '../../utils/noticias';
+import { getNoticias, formatDate, normalizePublicUrl, sortNoticiasRecentFirst } from '../../utils/noticias';
 
 const noticias = await getNoticias();
 
-const posts = noticias
-  .sort((a, b) => (b.data.date ?? '').localeCompare(a.data.date ?? ''))
+const posts = sortNoticiasRecentFirst(noticias)
   .map(n => {
     const author = (n.data.author ?? '').trim();
     const date = formatDate(n.data.date);
@@ -15,9 +14,8 @@ const posts = noticias
       category: n.data.category,
       meta: author ? `${author} · ${date}` : date,
       excerpt: n.data.excerpt,
-      image:
-        normalizePublicUrl(n.data.image) ||
-        'https://images.unsplash.com/photo-1611974765270-ca1258634369?q=80&w=2064&auto=format&fit=crop',
+      // Sin portada: imagen propia de la marca (antes era una foto de stock externa).
+      image: normalizePublicUrl(n.data.image) || '/og-default.jpg',
       link: `/blog/${n.slug}`,
     };
   });

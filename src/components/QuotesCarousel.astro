@@ -1,0 +1,145 @@
+---
+/**
+ * Carrusel de citas del inicio — sin React (antes cargaba ~58 KB de JS solo para esto).
+ * Servidor: renderiza todas las citas; se ven las 3 primeras (funciona sin JS).
+ * Cliente: elige 6 al azar y las pagina de a 3, igual que la versión anterior.
+ */
+export type QuoteItem = {
+  slug: string;
+  author: string;
+  role: string;
+  text: string;
+};
+
+interface Props {
+  quotes: QuoteItem[];
+}
+
+const { quotes } = Astro.props;
+const PER_PAGE = 3;
+const MAX_PICKED = 6;
+const initialPicked = Math.min(MAX_PICKED, quotes.length);
+const pageCount = Math.max(1, Math.ceil(initialPicked / PER_PAGE));
+---
+
+{quotes.length === 0 ? (
+  <p class="text-center text-gray-500 font-sans py-8">No hay citas publicadas aún.</p>
+) : (
+  <div class="w-full" data-quotes-carousel data-per-page={PER_PAGE} data-max={MAX_PICKED}>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+      <a
+        href="/citas"
+        class="inline-flex items-center gap-2 text-gray-500 hover:text-white transition-colors text-sm font-sans order-2 sm:order-1"
+      >
+        Ver todas las citas
+        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+        </svg>
+      </a>
+      {pageCount > 1 ? (
+        <div class="flex items-center justify-center sm:justify-end gap-2 order-1 sm:order-2">
+          <button
+            type="button"
+            data-prev
+            class="px-4 py-2 rounded-full border border-white/15 text-sm font-sans text-gray-300 hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+            disabled
+            aria-label="Citas anteriores"
+          >
+            ←
+          </button>
+          <span data-status class="text-xs text-gray-500 font-sans tabular-nums px-2" aria-live="polite">
+            1 / {pageCount}
+          </span>
+          <button
+            type="button"
+            data-next
+            class="px-4 py-2 rounded-full border border-white/15 text-sm font-sans text-gray-300 hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+            aria-label="Más citas"
+          >
+            →
+          </button>
+        </div>
+      ) : null}
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-12">
+      {quotes.map((quote, i) => (
+        <div
+          data-quote
+          class:list={[
+            'group relative p-8 bg-white/5 border border-white/10 rounded-3xl hover:border-accent/50 transition-all duration-500 hover:-translate-y-2 shadow-2xl shadow-black/20',
+            { hidden: i >= PER_PAGE },
+          ]}
+        >
+          <span class="absolute -top-4 left-6 text-6xl text-accent/20 font-serif group-hover:text-accent/40 transition-colors" aria-hidden="true">
+            &quot;
+          </span>
+          <blockquote class="relative z-10">
+            <p class="font-serif text-xl text-gray-200 italic leading-relaxed mb-6 group-hover:text-white transition-colors">
+              &quot;{quote.text}&quot;
+            </p>
+            <footer class="flex flex-col">
+              <cite class="font-sans text-accent font-bold not-italic tracking-wider uppercase text-xs">{quote.author}</cite>
+              <span class="text-gray-500 text-xs mt-1 font-sans">{quote.role}</span>
+            </footer>
+          </blockquote>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+
+<script>
+  function shuffle<T>(items: T[]): T[] {
+    const arr = [...items];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function initQuotesCarousels() {
+    document.querySelectorAll<HTMLElement>('[data-quotes-carousel]').forEach((root) => {
+      if (root.dataset.bound === '1') return;
+      root.dataset.bound = '1';
+
+      const perPage = Number(root.dataset.perPage) || 3;
+      const max = Number(root.dataset.max) || 6;
+      const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-quote]'));
+      const grid = cards[0]?.parentElement;
+      if (!grid || cards.length === 0) return;
+
+      // Elige al azar y reordena en el DOM (el orden visual sigue el del grid).
+      const picked = shuffle(cards).slice(0, Math.min(max, cards.length));
+      picked.forEach((card) => grid.appendChild(card));
+
+      const prevBtn = root.querySelector<HTMLButtonElement>('[data-prev]');
+      const nextBtn = root.querySelector<HTMLButtonElement>('[data-next]');
+      const status = root.querySelector<HTMLElement>('[data-status]');
+      const pageCount = Math.max(1, Math.ceil(picked.length / perPage));
+      let page = 0;
+
+      function render() {
+        cards.forEach((card) => card.classList.add('hidden'));
+        picked.slice(page * perPage, page * perPage + perPage).forEach((card) => card.classList.remove('hidden'));
+        if (prevBtn) prevBtn.disabled = page <= 0;
+        if (nextBtn) nextBtn.disabled = page >= pageCount - 1;
+        if (status) status.textContent = `${page + 1} / ${pageCount}`;
+      }
+
+      prevBtn?.addEventListener('click', () => {
+        page = Math.max(0, page - 1);
+        render();
+      });
+      nextBtn?.addEventListener('click', () => {
+        page = Math.min(pageCount - 1, page + 1);
+        render();
+      });
+
+      render();
+    });
+  }
+
+  document.addEventListener('astro:page-load', initQuotesCarousels);
+</script>

@@ -1,5 +1,5 @@
 ---
-import QuotesCarousel from './QuotesCarousel';
+import QuotesCarousel from './QuotesCarousel.astro';
 import { getCitas } from '../utils/citas';
 
 const citas = getCitas();
@@ -16,9 +16,9 @@ const quotes = citas.map((c) => ({
 
   <div class="max-w-7xl mx-auto px-6">
     <div class="text-center mb-10 md:mb-12">
-      <h2 class="font-sans text-accent tracking-widest uppercase text-xs mb-2 font-bold">Ideas</h2>
-      <h3 class="font-serif text-3xl md:text-4xl text-white">Voces que inspiran</h3>
+      <p class="font-sans text-accent tracking-widest uppercase text-xs mb-2 font-bold">Ideas</p>
+      <h2 class="font-serif text-3xl md:text-4xl text-white">Voces que inspiran</h2>
     </div>
-    <QuotesCarousel client:load quotes={quotes} />
+    <QuotesCarousel quotes={quotes} />
   </div>
 </section>

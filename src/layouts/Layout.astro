@@ -1,20 +1,25 @@
 ---
-// 1. SIEMPRE debe empezar con los tres guiones
 import '../styles/global.css';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-import { ViewTransitions } from 'astro:transitions';
+import { ClientRouter } from 'astro:transitions';
 
 interface Props {
 	title: string;
 	description?: string;
 	ogImage?: string;
+	/** 'article' en notas y episodios; 'website' en el resto. */
+	ogType?: 'website' | 'article' | 'video.episode';
+	/** Datos estructurados schema.org (JSON-LD) opcionales para Google. */
+	jsonLd?: Record<string, unknown>;
 }
 
 const {
 	title,
 	description = "Un espacio de reflexión crítica donde la teoría económica se encuentra con los fundamentos filosóficos de nuestra sociedad.",
-	ogImage = "/Nexonomic_Logo_K-03.jpg",
+	ogImage = "/og-default.jpg",
+	ogType = 'website',
+	jsonLd,
 } = Astro.props;
 
 const siteBase = Astro.site ?? new URL('https://nexonomic.com');
@@ -25,7 +30,12 @@ function ogAbsolute(raw: string): string {
 	return new URL(path, siteBase.origin).href;
 }
 
-const canonicalHref = new URL(Astro.url.pathname, siteBase.origin).href;
+/** Netlify sirve las páginas como carpeta (/blog/), igual que el sitemap. */
+function withTrailingSlash(pathname: string): string {
+	if (pathname.endsWith('/') || /\.[a-z0-9]+$/i.test(pathname)) return pathname;
+	return `${pathname}/`;
+}
+const canonicalHref = new URL(withTrailingSlash(Astro.url.pathname), siteBase.origin).href;
 const ogImageHref = ogAbsolute(ogImage);
 const faviconVersion = '20260508';
 ---
@@ -45,7 +55,9 @@ const faviconVersion = '20260508';
 		<title>{title}</title>
 		<link rel="canonical" href={canonicalHref} />
 
-		<meta property="og:type" content="website" />
+		<meta property="og:type" content={ogType} />
+		<meta property="og:site_name" content="Nexonomic" />
+		<meta property="og:locale" content="es_AR" />
 		<meta property="og:url" content={canonicalHref} />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
@@ -56,7 +68,10 @@ const faviconVersion = '20260508';
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={ogImageHref} />
 
-		<ViewTransitions />
+		<link rel="alternate" type="application/rss+xml" title="Nexonomic — Artículos" href="/rss.xml" />
+		{jsonLd ? <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} /> : null}
+
+		<ClientRouter />
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Lora:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">

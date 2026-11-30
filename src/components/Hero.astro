@@ -58,8 +58,8 @@ const poster = '/assets/img/hero-poster.jpg';
       <a href="#about" class="px-10 py-4 bg-action hover:bg-accent text-white font-sans font-bold rounded-full transition-all duration-500 transform hover:-translate-y-1 shadow-lg shadow-action/20 motion-reduce:transform-none">
         Conocer el Proyecto
       </a>
-      <a href="#blog" class="px-10 py-4 border border-white/20 hover:bg-white/5 text-white font-sans font-bold rounded-full transition-all duration-500">
-        Leer Artículos
+      <a href="/programas" class="px-10 py-4 border border-white/20 hover:bg-white/5 text-white font-sans font-bold rounded-full transition-all duration-500">
+        Ver Programas
       </a>
     </div>
   </div>
@@ -73,12 +73,17 @@ const poster = '/assets/img/hero-poster.jpg';
 </section>
 
 <script>
+  /** Pausa el video cuando la portada sale de pantalla (ahorra CPU/batería). */
+  let observer: IntersectionObserver | null = null;
+
   function setupHeroVideoObserver() {
+    observer?.disconnect();
+    observer = null;
     const section = document.getElementById('hero');
     const video = document.getElementById('hero-video') as HTMLVideoElement | null;
     if (!section || !video) return;
 
-    const observer = new IntersectionObserver(
+    observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
@@ -95,7 +100,7 @@ const poster = '/assets/img/hero-poster.jpg';
     observer.observe(section);
   }
 
-  setupHeroVideoObserver();
+  // `astro:page-load` se dispara en la primera carga y en cada navegación (antes se inicializaba dos veces).
   document.addEventListener('astro:page-load', setupHeroVideoObserver);
 </script>
 

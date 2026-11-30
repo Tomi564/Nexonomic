@@ -1,4 +1,6 @@
 ---
+// src/pages/programas/[slug].astro — una página estática por episodio (slug inexistente → 404 real).
+import type { GetStaticPaths } from 'astro';
 import Layout from '../../layouts/Layout.astro';
 import { articleBodyMarkdownToHtml } from '../../utils/articleBody';
 import {
@@ -7,20 +9,29 @@ import {
   resolveProgramaYoutubeId,
   sortProgramasRecentFirst,
   youtubeThumbnailUrl,
+  youtubeThumbnailUrlHq,
+  type ProgramaEntry,
 } from '../../utils/programas';
 
-const { slug } = Astro.params;
+export const getStaticPaths = (async () => {
+  const programas = sortProgramasRecentFirst(await getProgramas());
+  return programas.map((programa, index) => ({
+    params: { slug: programa.slug },
+    props: {
+      programa,
+      prev: programas[index + 1] ?? null,
+      next: programas[index - 1] ?? null,
+    },
+  }));
+}) satisfies GetStaticPaths;
 
-const programas = sortProgramasRecentFirst(await getProgramas());
-const index = programas.findIndex((p) => p.slug === slug);
-
-if (index === -1) {
-  return Astro.redirect('/404');
+interface Props {
+  programa: ProgramaEntry;
+  prev: ProgramaEntry | null;
+  next: ProgramaEntry | null;
 }
 
-const programa = programas[index];
-const prev = index < programas.length - 1 ? programas[index + 1] : null;
-const next = index > 0 ? programas[index - 1] : null;
+const { programa, prev, next } = Astro.props;
 
 const bodyHtml = programa.body.trim()
   ? articleBodyMarkdownToHtml(programa.body)
@@ -33,10 +44,26 @@ const date = formatDate(programa.data.date);
 const excerpt = programa.data.excerpt ?? '';
 const youtubeId = resolveProgramaYoutubeId(programa.data);
 const episodeNumber = programa.data.episodeNumber ?? '';
-const ogImage = (youtubeId ? youtubeThumbnailUrl(youtubeId) : '') || '/Nexonomic_Logo_K-03.jpg';
+// hqdefault existe siempre (maxres no); es lo que usan las redes al compartir.
+const ogImage = youtubeId ? youtubeThumbnailUrlHq(youtubeId) : undefined;
+
+const jsonLd = youtubeId
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: title,
+      description: excerpt || title,
+      thumbnailUrl: [youtubeThumbnailUrl(youtubeId), youtubeThumbnailUrlHq(youtubeId)],
+      uploadDate: programa.data.date || undefined,
+      embedUrl: `https://www.youtube.com/embed/${youtubeId}`,
+      contentUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+      publisher: { '@type': 'Organization', name: 'Nexonomic' },
+      inLanguage: 'es-AR',
+    }
+  : undefined;
 ---
 
-<Layout title={`${title} | Nexonomic`} description={excerpt} ogImage={ogImage}>
+<Layout title={`${title} | Nexonomic`} description={excerpt} ogImage={ogImage} ogType="video.episode" jsonLd={jsonLd}>
   <article class="pt-24 md:pt-32 pb-16 md:pb-24 bg-[#080a0c] min-h-screen">
     <div class="max-w-3xl mx-auto px-6">
 
@@ -69,7 +96,7 @@ const ogImage = (youtubeId ? youtubeThumbnailUrl(youtubeId) : '') || '/Nexonomic
           {date ? (
             <>
               <span class="text-gray-600" aria-hidden="true">•</span>
-              <time class="text-gray-500 normal-case tracking-normal font-sans font-semibold">{date}</time>
+              <time datetime={programa.data.date} class="text-gray-500 normal-case tracking-normal font-sans font-semibold">{date}</time>
             </>
           ) : null}
         </div>
@@ -115,21 +142,3 @@ const ogImage = (youtubeId ? youtubeThumbnailUrl(youtubeId) : '') || '/Nexonomic
   </article>
 </Layout>
 
-<style is:global>
-  .article-md-body h2 { @apply font-serif text-2xl text-white mt-12 mb-4; }
-  .article-md-body h3 { @apply font-serif text-xl text-white mt-10 mb-3; }
-  .article-md-body p { @apply mb-6 text-lg text-gray-400; }
-  .article-md-body strong { @apply text-white font-bold; }
-  .article-md-body em { @apply italic text-gray-300; }
-  .article-md-body ul { @apply list-disc list-inside mb-6 text-gray-400; }
-  .article-md-body ol { @apply list-decimal list-inside mb-6 text-gray-400; }
-  .article-md-body hr { @apply border-0 border-t border-white/20 my-10; }
-  .article-md-body img { @apply rounded-lg my-8 w-full max-h-[32rem] object-contain bg-black/20; }
-  .article-md-body blockquote { @apply border-l-4 border-accent/50 pl-4 italic text-gray-400 my-8; }
-  article .article-md-body a {
-    @apply text-accent underline decoration-accent/70 underline-offset-[3px] transition-colors font-medium;
-  }
-  article .article-md-body a:hover {
-    @apply text-white decoration-white;
-  }
-</style>

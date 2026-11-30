@@ -1,9 +1,9 @@
 import rss from '@astrojs/rss';
 import type { APIRoute } from 'astro';
-import { getNoticias } from '../utils/noticias';
+import { getNoticias, sortNoticiasRecentFirst } from '../utils/noticias';
 
 export const GET: APIRoute = async ({ site }) => {
-  const noticias = await getNoticias();
+  const noticias = sortNoticiasRecentFirst(await getNoticias());
   const siteUrl = site?.href ?? 'https://nexonomic.com';
 
   return rss({
@@ -14,8 +14,10 @@ export const GET: APIRoute = async ({ site }) => {
       title: n.data.title ?? '',
       description: n.data.excerpt ?? '',
       pubDate: n.data.date ? new Date(n.data.date) : new Date(),
-      link: `/blog/${n.slug}`,
+      link: `/blog/${n.slug}/`,
+      categories: n.data.category ? [n.data.category] : undefined,
     })),
+    customData: '<language>es-ar</language>',
   });
 };
 

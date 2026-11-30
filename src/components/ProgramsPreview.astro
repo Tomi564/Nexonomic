@@ -30,12 +30,12 @@ const programas = sortProgramasRecentFirst(await getProgramas())
 
     <div class="flex justify-between items-end mb-10 border-b border-white/10 pb-6">
       <div>
-        <h2 class="font-sans text-accent tracking-widest uppercase text-sm mb-2 font-semibold">
+        <p class="font-sans text-accent tracking-widest uppercase text-sm mb-2 font-semibold">
           Televisión
-        </h2>
-        <h3 class="font-serif text-3xl md:text-4xl text-white">
+        </p>
+        <h2 class="font-serif text-3xl md:text-4xl text-white">
           Programas
-        </h3>
+        </h2>
       </div>
       <a href="/programas" class="hidden md:flex items-center gap-2 text-gray-500 hover:text-white transition-colors text-sm font-sans">
         Ver todos los programas
@@ -56,7 +56,7 @@ const programas = sortProgramasRecentFirst(await getProgramas())
           excerpt={programa.excerpt}
           isVideo={true}
           ctaLabel="Ver episodio →"
-          titleAs="h4"
+          titleAs="h3"
         />
       ))}
     </div>

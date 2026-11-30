@@ -1,59 +1,18 @@
 // Custom Keystatic OAuth callback - handles non-expiring GitHub tokens
 import type { APIRoute } from 'astro';
+import { encryptValue, expireCookie, isSafeKeystaticFrom, makeCookie, parseCookies } from '../../../../../utils/keystaticAuth';
 
-const SALT_LENGTH = 16;
-const IV_LENGTH = 12;
-const enc = new TextEncoder();
-
-function base64UrlEncode(bytes: Uint8Array): string {
-  const binString = Array.from(bytes, (b) => String.fromCodePoint(b)).join('');
-  return btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-}
-
-async function deriveKey(secret: string, salt: Uint8Array): Promise<CryptoKey> {
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw', enc.encode(secret), 'HKDF', false, ['deriveKey']
-  );
-  return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: salt as unknown as ArrayBuffer, info: new Uint8Array(0) },
-    keyMaterial,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
-}
-
-async function encryptValue(value: string, secret: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
-  const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH));
-  const key = await deriveKey(secret, salt);
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(value));
-  const full = new Uint8Array(SALT_LENGTH + IV_LENGTH + encrypted.byteLength);
-  full.set(salt);
-  full.set(iv, SALT_LENGTH);
-  full.set(new Uint8Array(encrypted), SALT_LENGTH + IV_LENGTH);
-  return base64UrlEncode(full);
-}
-
-function makeCookie(
-  name: string, value: string, maxAge: number,
-  { httpOnly = false, secure = true } = {}
-): string {
-  const expires = new Date(Date.now() + maxAge * 1000).toUTCString();
-  return [
-    `${name}=${value}`,
-    'Path=/',
-    `Max-Age=${maxAge}`,
-    `Expires=${expires}`,
-    'SameSite=Lax',
-    ...(secure ? ['Secure'] : []),
-    ...(httpOnly ? ['HttpOnly'] : []),
-  ].join('; ');
-}
+export const prerender = false;
 
 export const GET: APIRoute = async ({ request }) => {
   const reqUrl = new URL(request.url);
   const code = reqUrl.searchParams.get('code');
+  const state = reqUrl.searchParams.get('state');
+  const errorDescription = reqUrl.searchParams.get('error_description');
+
+  if (errorDescription) {
+    return new Response(`GitHub devolvió un error al iniciar sesión:\n${errorDescription}`, { status: 400 });
+  }
 
   const clientId = process.env.KEYSTATIC_GITHUB_CLIENT_ID!;
   const clientSecret = process.env.KEYSTATIC_GITHUB_CLIENT_SECRET!;
@@ -63,6 +22,18 @@ export const GET: APIRoute = async ({ request }) => {
   if (!code) {
     return new Response('Bad Request', { status: 400 });
   }
+
+  // Protección CSRF: el `state` tiene que coincidir con la cookie que puso /login.
+  // ('close' es el flujo de instalación de la GitHub App que usa Keystatic internamente.)
+  const cookies = parseCookies(request.headers.get('cookie'));
+  const stateCookie = state && /^[a-f0-9]{20,64}$/.test(state) ? cookies[`ks-${state}`] : undefined;
+  if (state !== 'close' && !stateCookie) {
+    return new Response(
+      'La sesión de inicio expiró o no es válida. Volvé a /keystatic e iniciá sesión de nuevo.',
+      { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
+    );
+  }
+  const from = stateCookie && stateCookie !== '-' && isSafeKeystaticFrom(stateCookie) ? stateCookie : '';
 
   // Exchange code for token
   const tokenUrl = new URL('https://github.com/login/oauth/access_token');
@@ -76,7 +47,12 @@ export const GET: APIRoute = async ({ request }) => {
     headers: { Accept: 'application/json' },
   });
 
-  const tokenBody = await tokenRes.json() as Record<string, unknown>;
+  let tokenBody: Record<string, unknown> = {};
+  try {
+    tokenBody = await tokenRes.json() as Record<string, unknown>;
+  } catch {
+    return new Response('Authorization failed', { status: 401 });
+  }
 
   if (!tokenRes.ok || tokenBody.error || !tokenBody.access_token) {
     return new Response('Authorization failed', { status: 401 });
@@ -91,9 +67,18 @@ export const GET: APIRoute = async ({ request }) => {
   const encryptedRefresh = await encryptValue(refreshToken, ksSecret);
 
   const headers = new Headers();
-  headers.append('Location', '/keystatic');
   headers.append('Set-Cookie', makeCookie('keystatic-gh-access-token', accessToken, expiresIn, { secure: isProd }));
   headers.append('Set-Cookie', makeCookie('keystatic-gh-refresh-token', encryptedRefresh, refreshExpiresIn, { httpOnly: true, secure: isProd }));
+  if (state && state !== 'close') headers.append('Set-Cookie', expireCookie(`ks-${state}`));
 
+  if (state === 'close') {
+    headers.set('Content-Type', 'text/html');
+    return new Response(
+      "<script>localStorage.setItem('ks-refetch-installations', 'true');window.close();</script>",
+      { status: 200, headers }
+    );
+  }
+
+  headers.append('Location', from ? `/keystatic/${from}` : '/keystatic');
   return new Response(null, { status: 307, headers });
 };

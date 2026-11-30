@@ -6,8 +6,7 @@
   <div class="max-w-full mx-auto px-4 h-16 md:h-24 flex items-center justify-between relative overflow-visible">
 
     <a href="/" class="flex items-center transition-transform hover:scale-105 relative shrink-0">
-      <img src="/assets/img/Nexonomic_Logo_K_07.png" class="hidden md:block h-20 w-auto object-contain" alt="Logo Web" />
-      <img src="/assets/img/Nexonomic_Logo_K_07.png" class="block md:hidden h-14 w-auto object-contain" alt="Logo Mobile" />
+      <img src="/assets/img/Nexonomic_Logo_K_07.png" class="h-14 md:h-20 w-auto object-contain" alt="Nexonomic — Inicio" width="1600" height="502" />
     </a>
 
     <div class="hidden md:flex items-center gap-6 lg:gap-8 overflow-visible min-w-0">
@@ -21,11 +20,11 @@
       </a>
     </div>
 
-    <button id="menu-btn" class="md:hidden text-white relative p-2 focus:outline-none" aria-label="Menú">
-      <svg id="icon-open" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
+    <button id="menu-btn" type="button" class="md:hidden text-white relative p-2" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+      <svg id="icon-open" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
       </svg>
-      <svg id="icon-close" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 hidden">
+      <svg id="icon-close" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 hidden">
         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
@@ -74,48 +73,55 @@
 </style>
 
 <script>
-  const menuBtn = document.getElementById('menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu') as HTMLElement | null;
-  const menuOverlay = document.getElementById('menu-overlay') as HTMLElement | null;
-  const iconOpen = document.getElementById('icon-open');
-  const iconClose = document.getElementById('icon-close');
-  const mobileLinks = document.querySelectorAll('.mobile-link');
+  /**
+   * Con <ClientRouter /> el HTML se reemplaza al navegar sin recargar la página, pero este
+   * script se ejecuta una sola vez. Por eso todo lo que toca elementos del DOM se vuelve a
+   * enganchar en cada `astro:page-load` (que también se dispara en la primera carga).
+   */
+  const SECTIONS = ['about', 'blog', 'citas', 'radio', 'contact'];
 
-  function openMenu() {
-    if (!mobileMenu) return;
-    mobileMenu.style.maxHeight = mobileMenu.scrollHeight + 'px';
-    if (menuOverlay) menuOverlay.style.display = 'block';
-    iconOpen?.classList.add('hidden');
-    iconClose?.classList.remove('hidden');
-  }
+  function initMobileMenu() {
+    const menuBtn = document.getElementById('menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const menuOverlay = document.getElementById('menu-overlay');
+    const iconOpen = document.getElementById('icon-open');
+    const iconClose = document.getElementById('icon-close');
+    if (!menuBtn || !mobileMenu) return;
 
-  function closeMenu() {
-    if (!mobileMenu) return;
-    mobileMenu.style.maxHeight = '0';
-    if (menuOverlay) menuOverlay.style.display = 'none';
-    iconOpen?.classList.remove('hidden');
-    iconClose?.classList.add('hidden');
-  }
+    const isOpen = () => mobileMenu.style.maxHeight !== '0px' && mobileMenu.style.maxHeight !== '0' && mobileMenu.style.maxHeight !== '';
 
-  function toggleMenu() {
-    const isOpen = mobileMenu?.style.maxHeight !== '0px' && mobileMenu?.style.maxHeight !== '';
-    if (isOpen) {
-      closeMenu();
-    } else {
-      openMenu();
+    function openMenu() {
+      mobileMenu!.style.maxHeight = mobileMenu!.scrollHeight + 'px';
+      if (menuOverlay) menuOverlay.style.display = 'block';
+      iconOpen?.classList.add('hidden');
+      iconClose?.classList.remove('hidden');
+      menuBtn!.setAttribute('aria-expanded', 'true');
+      menuBtn!.setAttribute('aria-label', 'Cerrar menú');
     }
+
+    function closeMenu() {
+      mobileMenu!.style.maxHeight = '0';
+      if (menuOverlay) menuOverlay.style.display = 'none';
+      iconOpen?.classList.remove('hidden');
+      iconClose?.classList.add('hidden');
+      menuBtn!.setAttribute('aria-expanded', 'false');
+      menuBtn!.setAttribute('aria-label', 'Abrir menú');
+    }
+
+    menuBtn.addEventListener('click', () => (isOpen() ? closeMenu() : openMenu()));
+    menuOverlay?.addEventListener('click', closeMenu);
+    mobileMenu.querySelectorAll('.mobile-link').forEach((link) => link.addEventListener('click', closeMenu));
+    mobileMenu.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMenu();
+        menuBtn.focus();
+      }
+    });
   }
 
-  menuBtn?.addEventListener('click', toggleMenu);
-  menuOverlay?.addEventListener('click', closeMenu);
-  mobileLinks.forEach(link => link.addEventListener('click', closeMenu));
-
-  /** Scrollspy estable: la sección activa es la última cuyo borde superior ya pasó una línea bajo el header (sin IntersectionObserver que parpadea). */
-  const navLinks = document.querySelectorAll('.nav-link[data-nav]');
-  const sections = ['about', 'blog', 'citas', 'radio', 'contact'];
-
-  function updateActiveNav(activeId) {
-    navLinks.forEach((link) => {
+  /** Scrollspy estable: la sección activa es la última cuyo borde superior ya pasó una línea bajo el header. */
+  function updateActiveNav(activeId: string | null) {
+    document.querySelectorAll<HTMLElement>('.nav-link[data-nav]').forEach((link) => {
       const isActive = link.dataset.nav === activeId;
       link.classList.toggle('active', isActive);
       link.classList.toggle('text-white', isActive);
@@ -123,22 +129,17 @@
     });
   }
 
-  function navMarkerY() {
+  function getActiveSection(): string | null {
     const navEl = document.querySelector('nav');
-    const h = navEl instanceof HTMLElement ? navEl.getBoundingClientRect().height : 80;
-    return h + 24;
-  }
-
-  function getActiveSection() {
-    const marker = navMarkerY();
-    let active = sections[0];
-    for (const id of sections) {
+    const marker = (navEl ? navEl.getBoundingClientRect().height : 80) + 24;
+    let active: string | null = null;
+    for (const id of SECTIONS) {
       const el = document.getElementById(id);
       if (!el) continue;
-      const top = el.getBoundingClientRect().top;
-      if (top <= marker) active = id;
+      if (active === null) active = id;
+      if (el.getBoundingClientRect().top <= marker) active = id;
     }
-    return active;
+    return active; // null fuera del inicio (no hay secciones): ningún link marcado
   }
 
   let scrollSpyTicking = false;
@@ -151,8 +152,12 @@
     });
   }
 
+  // Listeners globales: una sola vez (window no se reemplaza al navegar).
   window.addEventListener('scroll', onScrollSpy, { passive: true });
   window.addEventListener('resize', onScrollSpy);
-  document.addEventListener('astro:page-load', onScrollSpy);
-  onScrollSpy();
+
+  document.addEventListener('astro:page-load', () => {
+    initMobileMenu();
+    onScrollSpy();
+  });
 </script>
