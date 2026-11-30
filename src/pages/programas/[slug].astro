@@ -12,6 +12,9 @@ import {
   youtubeThumbnailUrlHq,
   type ProgramaEntry,
 } from '../../utils/programas';
+import { invitadoHref } from '../../utils/invitados';
+import ShareButtons from '../../components/ShareButtons.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
 
 export const getStaticPaths = (async () => {
   const programas = sortProgramasRecentFirst(await getProgramas());
@@ -44,6 +47,8 @@ const date = formatDate(programa.data.date);
 const excerpt = programa.data.excerpt ?? '';
 const youtubeId = resolveProgramaYoutubeId(programa.data);
 const episodeNumber = programa.data.episodeNumber ?? '';
+const canonicalUrl = new URL(`/programas/${programa.slug}/`, Astro.site).href;
+
 // hqdefault existe siempre (maxres no); es lo que usan las redes al compartir.
 const ogImage = youtubeId ? youtubeThumbnailUrlHq(youtubeId) : undefined;
 
@@ -105,7 +110,7 @@ const jsonLd = youtubeId
         </h1>
         {guest ? (
           <p class="font-sans text-lg text-gray-300">
-            <span class="text-white font-semibold">{guest}</span>
+            <a href={invitadoHref(guest)} class="text-white font-semibold hover:text-accent transition-colors underline-offset-4 hover:underline">{guest}</a>
             {guestRole ? <span class="text-gray-500"> — {guestRole}</span> : null}
           </p>
         ) : null}
@@ -114,6 +119,12 @@ const jsonLd = youtubeId
       {bodyHtml ? (
         <div class="prose prose-invert prose-lg prose-headings:font-serif prose-p:font-sans max-w-none article-md-body" set:html={bodyHtml} />
       ) : null}
+
+      <div class="mt-10">
+        <ShareButtons url={canonicalUrl} title={title} />
+      </div>
+
+      <NewsletterSignup title="Recibí cada nuevo episodio por mail" />
 
       <footer class="mt-12 md:mt-16 pt-8 border-t border-white/10">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">

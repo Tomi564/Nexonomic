@@ -9,6 +9,8 @@ export type QuoteItem = {
   author: string;
   role: string;
   text: string;
+  /** Página del invitado, si existe. */
+  authorHref?: string;
 };
 
 interface Props {
@@ -79,7 +81,11 @@ const pageCount = Math.max(1, Math.ceil(initialPicked / PER_PAGE));
               &quot;{quote.text}&quot;
             </p>
             <footer class="flex flex-col">
-              <cite class="font-sans text-accent font-bold not-italic tracking-wider uppercase text-xs">{quote.author}</cite>
+              <cite class="font-sans text-accent font-bold not-italic tracking-wider uppercase text-xs">
+                {quote.authorHref ? (
+                  <a href={quote.authorHref} class="hover:text-white transition-colors underline-offset-4 hover:underline">{quote.author}</a>
+                ) : quote.author}
+              </cite>
               <span class="text-gray-500 text-xs mt-1 font-sans">{quote.role}</span>
             </footer>
           </blockquote>

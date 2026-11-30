@@ -38,6 +38,16 @@ function withTrailingSlash(pathname: string): string {
 const canonicalHref = new URL(withTrailingSlash(Astro.url.pathname), siteBase.origin).href;
 const ogImageHref = ogAbsolute(ogImage);
 const faviconVersion = '20260508';
+
+/**
+ * Estadísticas de visitas sin cookies (opcional). Se activan con variables de entorno en Netlify:
+ * - Umami: PUBLIC_UMAMI_WEBSITE_ID (y opcional PUBLIC_UMAMI_SRC si es auto-hosteado)
+ * - Plausible: PUBLIC_PLAUSIBLE_DOMAIN (ej. nexonomic.com)
+ */
+const env = import.meta.env;
+const umamiId = (env.PUBLIC_UMAMI_WEBSITE_ID ?? '').trim();
+const umamiSrc = (env.PUBLIC_UMAMI_SRC ?? '').trim() || 'https://cloud.umami.is/script.js';
+const plausibleDomain = (env.PUBLIC_PLAUSIBLE_DOMAIN ?? '').trim();
 ---
 
 <!doctype html>
@@ -70,6 +80,11 @@ const faviconVersion = '20260508';
 
 		<link rel="alternate" type="application/rss+xml" title="Nexonomic — Artículos" href="/rss.xml" />
 		{jsonLd ? <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} /> : null}
+
+		{umamiId ? <script is:inline defer src={umamiSrc} data-website-id={umamiId}></script> : null}
+		{!umamiId && plausibleDomain ? (
+			<script is:inline defer data-domain={plausibleDomain} src="https://plausible.io/js/script.js"></script>
+		) : null}
 
 		<ClientRouter />
 		<link rel="preconnect" href="https://fonts.googleapis.com">

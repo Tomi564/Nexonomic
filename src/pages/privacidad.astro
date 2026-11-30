@@ -1,5 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
+
+const analyticsOn = Boolean(
+  (import.meta.env.PUBLIC_UMAMI_WEBSITE_ID ?? '').trim() || (import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN ?? '').trim()
+);
 ---
 
 <Layout title="Política de Privacidad | Nexonomic" description="Política de privacidad de Nexonomic.">
@@ -37,8 +41,11 @@ import Layout from '../layouts/Layout.astro';
         </section>
 
         <section>
-          <h2 class="text-white font-serif text-2xl mb-3">4. Cookies</h2>
+          <h2 class="text-white font-serif text-2xl mb-3">4. Cookies y estadísticas</h2>
           <p>El Sitio puede utilizar cookies técnicas necesarias para su funcionamiento. No utilizamos cookies de seguimiento publicitario.</p>
+          {analyticsOn ? (
+            <p>Para entender qué contenidos se leen más, medimos visitas de forma anónima y agregada, sin cookies y sin identificar a personas.</p>
+          ) : null}
         </section>
 
         <section>

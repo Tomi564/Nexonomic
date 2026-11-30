@@ -1,0 +1,127 @@
+---
+// src/pages/invitados/[slug].astro — página de cada invitado: episodios, citas y notas.
+import type { GetStaticPaths } from 'astro';
+import Layout from '../../layouts/Layout.astro';
+import ContentCard from '../../components/ContentCard.astro';
+import CitaCard from '../../components/CitaCard.astro';
+import { getInvitados, type Invitado } from '../../utils/invitados';
+import { formatDate, normalizePublicUrl } from '../../utils/noticias';
+import { resolveProgramaYoutubeId, youtubeThumbnailUrl, youtubeThumbnailUrlHq } from '../../utils/programas';
+
+export const getStaticPaths = (async () => {
+  const invitados = await getInvitados();
+  return invitados.map((invitado) => ({ params: { slug: invitado.slug }, props: { invitado } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  invitado: Invitado;
+}
+
+const { invitado } = Astro.props;
+const { name, role, programas, citas, noticias } = invitado;
+
+const ultimoVideo = programas.map((p) => resolveProgramaYoutubeId(p.data)).find(Boolean) ?? null;
+const ogImage = ultimoVideo ? youtubeThumbnailUrlHq(ultimoVideo) : undefined;
+
+const resumen = [
+  programas.length ? `${programas.length} ${programas.length === 1 ? 'episodio' : 'episodios'}` : '',
+  citas.length ? `${citas.length} ${citas.length === 1 ? 'cita' : 'citas'}` : '',
+  noticias.length ? `${noticias.length} ${noticias.length === 1 ? 'nota' : 'notas'}` : '',
+].filter(Boolean).join(' · ');
+
+const description = role
+  ? `${name} (${role}) en Nexonomic: ${resumen}.`
+  : `${name} en Nexonomic: ${resumen}.`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name,
+    jobTitle: role || undefined,
+  },
+  inLanguage: 'es-AR',
+};
+---
+
+<Layout title={`${name} | Invitados | Nexonomic`} description={description} ogImage={ogImage} jsonLd={jsonLd}>
+  <header class="pt-28 md:pt-40 pb-12 md:pb-16 bg-deep-bg border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="mb-8">
+        <a href="/invitados" class="inline-flex items-center gap-2 text-gray-500 hover:text-accent transition-colors font-sans text-sm">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          Todos los invitados
+        </a>
+      </div>
+      <p class="font-sans text-accent tracking-widest uppercase text-xs mb-4 font-bold">Invitado</p>
+      <h1 class="font-serif text-4xl md:text-5xl text-white">{name}</h1>
+      {role ? <p class="mt-4 text-gray-400 font-sans text-lg max-w-2xl leading-relaxed">{role}</p> : null}
+      {resumen ? <p class="mt-4 text-gray-500 font-sans text-sm uppercase tracking-widest">{resumen}</p> : null}
+    </div>
+  </header>
+
+  <main class="bg-deep-bg min-h-screen py-12 md:py-20">
+    <div class="max-w-7xl mx-auto px-6 space-y-16 md:space-y-20">
+
+      {programas.length > 0 && (
+        <section aria-labelledby="inv-episodios">
+          <h2 id="inv-episodios" class="font-serif text-2xl md:text-3xl text-white mb-8 pb-4 border-b border-white/10">Episodios</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {programas.map((p) => (
+              <ContentCard
+                title={p.data.title ?? ''}
+                image={youtubeThumbnailUrl(p.data.youtubeUrl ?? p.data.youtubeId)}
+                href={`/programas/${p.slug}`}
+                category={p.data.episodeNumber ? `Ep. ${p.data.episodeNumber}` : 'Programa'}
+                meta={formatDate(p.data.date)}
+                excerpt={p.data.excerpt ?? ''}
+                isVideo={true}
+                ctaLabel="Ver episodio →"
+                titleAs="h3"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {citas.length > 0 && (
+        <section aria-labelledby="inv-citas">
+          <h2 id="inv-citas" class="font-serif text-2xl md:text-3xl text-white mb-10 pb-4 border-b border-white/10">Citas</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {citas.map((c) => (
+              <CitaCard text={c.text} author={c.author} role={c.role} fecha={c.fechaPublicacion} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {noticias.length > 0 && (
+        <section aria-labelledby="inv-notas">
+          <h2 id="inv-notas" class="font-serif text-2xl md:text-3xl text-white mb-8 pb-4 border-b border-white/10">Notas</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {noticias.map((n) => (
+              <ContentCard
+                title={n.data.title ?? ''}
+                image={normalizePublicUrl(n.data.image) || '/og-default.jpg'}
+                href={`/blog/${n.slug}`}
+                category={n.data.category}
+                meta={formatDate(n.data.date)}
+                excerpt={n.data.excerpt ?? ''}
+                titleAs="h3"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div class="pt-8 border-t border-white/10">
+        <a href="/invitados" class="text-accent hover:text-white transition-colors font-sans text-sm">
+          ← Todos los invitados
+        </a>
+      </div>
+    </div>
+  </main>
+</Layout>

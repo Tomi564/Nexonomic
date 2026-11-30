@@ -1,0 +1,58 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getInvitados } from '../../utils/invitados';
+
+const invitados = await getInvitados();
+
+function resumen(i: { programas: unknown[]; citas: unknown[]; noticias: unknown[] }) {
+  return [
+    i.programas.length ? `${i.programas.length} ${i.programas.length === 1 ? 'episodio' : 'episodios'}` : '',
+    i.citas.length ? `${i.citas.length} ${i.citas.length === 1 ? 'cita' : 'citas'}` : '',
+    i.noticias.length ? `${i.noticias.length} ${i.noticias.length === 1 ? 'nota' : 'notas'}` : '',
+  ].filter(Boolean).join(' · ');
+}
+---
+
+<Layout
+  title="Invitados | Nexonomic"
+  description="Empresarios, académicos y referentes del sector público que pasaron por Nexonomic."
+>
+  <header class="pt-28 md:pt-40 pb-12 md:pb-16 bg-deep-bg border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-6">
+      <p class="font-sans text-accent tracking-widest uppercase text-xs mb-4 font-bold">Voces</p>
+      <h1 class="font-serif text-4xl md:text-5xl text-white">Invitados</h1>
+      <p class="mt-4 text-gray-500 font-sans max-w-2xl leading-relaxed">
+        Empresarios, académicos y referentes del sector público que pasaron por Nexonomic.
+      </p>
+    </div>
+  </header>
+
+  <main class="bg-deep-bg min-h-screen py-12 md:py-20">
+    <div class="max-w-7xl mx-auto px-6">
+      {invitados.length === 0 ? (
+        <p class="text-gray-500 font-sans text-center py-20">Todavía no hay invitados publicados.</p>
+      ) : (
+        <ul class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {invitados.map((i) => (
+            <li>
+              <a
+                href={`/invitados/${i.slug}`}
+                class="group flex h-full flex-col p-8 bg-white/5 border border-white/10 rounded-3xl hover:border-accent/50 transition-all duration-300"
+              >
+                <span class="font-serif text-2xl text-white group-hover:text-accent transition-colors leading-snug">{i.name}</span>
+                {i.role ? <span class="mt-2 text-gray-400 text-sm font-sans leading-relaxed">{i.role}</span> : null}
+                <span class="mt-auto pt-6 text-accent text-xs font-sans font-bold uppercase tracking-wider">{resumen(i)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div class="mt-20 pt-8 border-t border-white/10">
+        <a href="/" class="text-accent hover:text-white transition-colors font-sans text-sm">
+          ← Volver al inicio
+        </a>
+      </div>
+    </div>
+  </main>
+</Layout>

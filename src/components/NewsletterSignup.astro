@@ -1,0 +1,109 @@
+---
+/**
+ * Bloque de suscripción al newsletter (Kit / ConvertKit vía /api/subscribe).
+ * Mismo estilo que el formulario de contacto. Se puede usar varias veces en una página.
+ */
+interface Props {
+  title?: string;
+  text?: string;
+}
+
+const {
+  title = 'Recibí cada episodio y artículo por mail',
+  text = 'Una vez al mes, las nuevas entrevistas y notas de Nexonomic. Sin spam; te das de baja cuando quieras.',
+} = Astro.props;
+const uid = Math.random().toString(36).slice(2, 8);
+---
+
+<section
+  class="mt-16 p-8 md:p-10 bg-white/5 border border-white/10 rounded-3xl"
+  aria-labelledby={`nl-title-${uid}`}
+  data-newsletter
+>
+  <p class="font-sans text-accent tracking-widest uppercase text-xs mb-3 font-bold">Newsletter</p>
+  <h2 id={`nl-title-${uid}`} class="font-serif text-2xl md:text-3xl text-white mb-3 leading-snug">{title}</h2>
+  <p class="text-gray-400 font-sans text-base leading-relaxed mb-6">{text}</p>
+
+  <form class="flex flex-col sm:flex-row gap-3" novalidate data-newsletter-form>
+    <label for={`nl-email-${uid}`} class="sr-only">Correo electrónico</label>
+    <input
+      id={`nl-email-${uid}`}
+      type="email"
+      name="email"
+      required
+      autocomplete="email"
+      maxlength="254"
+      placeholder="tu@email.com"
+      class="flex-1 min-w-0 bg-black/40 border border-white/10 text-white p-3 px-6 rounded-full focus:outline-none focus:border-accent transition-all"
+    />
+    <!-- Anti-spam: los humanos no ven este campo -->
+    <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+    <button
+      type="submit"
+      class="bg-action hover:bg-accent text-white font-bold py-3 px-8 rounded-full transition-all duration-300 uppercase tracking-widest text-sm shadow-lg shadow-action/20 hover:shadow-accent/40 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+    >
+      Suscribirme
+    </button>
+  </form>
+
+  <p data-newsletter-msg class="mt-4 text-sm font-sans hidden" role="status" aria-live="polite"></p>
+  <p class="mt-4 text-xs text-gray-500 font-sans">
+    Al suscribirte aceptás la <a href="/privacidad" class="underline underline-offset-2 hover:text-gray-300 transition-colors">política de privacidad</a>.
+  </p>
+</section>
+
+<script>
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function initNewsletterForms() {
+    document.querySelectorAll<HTMLElement>('[data-newsletter]').forEach((root) => {
+      const form = root.querySelector<HTMLFormElement>('[data-newsletter-form]');
+      if (!form || form.dataset.bound === '1') return;
+      form.dataset.bound = '1';
+
+      const input = form.querySelector<HTMLInputElement>('input[name="email"]');
+      const honeypot = form.querySelector<HTMLInputElement>('input[name="website"]');
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      const msg = root.querySelector<HTMLElement>('[data-newsletter-msg]');
+
+      const show = (text: string, ok: boolean) => {
+        if (!msg) return;
+        msg.textContent = text;
+        msg.classList.remove('hidden', 'text-accent', 'text-red-400');
+        msg.classList.add(ok ? 'text-accent' : 'text-red-400');
+      };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!input || !button) return;
+        const email = input.value.trim();
+        if (!EMAIL_RE.test(email)) {
+          show('Revisá el correo: parece que no es válido.', false);
+          input.focus();
+          return;
+        }
+
+        button.disabled = true;
+        const original = button.textContent;
+        button.textContent = 'Enviando...';
+        try {
+          const res = await fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, website: honeypot?.value ?? '' }),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          form.reset();
+          form.classList.add('hidden');
+          show('¡Gracias por suscribirte! Si te llega un mail de confirmación, abrilo para completar el alta.', true);
+        } catch {
+          show('No pudimos completar la suscripción. Probá de nuevo en un rato.', false);
+          button.disabled = false;
+          button.textContent = original;
+        }
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initNewsletterForms);
+</script>

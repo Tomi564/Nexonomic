@@ -8,7 +8,9 @@ import {
   sortNoticiasRecentFirst,
   type NoticiaEntry,
 } from '../../utils/noticias';
-import { articleBodyMarkdownToHtml } from '../../utils/articleBody';
+import { articleBodyMarkdownToHtml, readingMinutes } from '../../utils/articleBody';
+import ShareButtons from '../../components/ShareButtons.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
 import { getProgramas, resolveProgramaYoutubeId } from '../../utils/programas';
 import { extractYoutubeId } from '../../utils/youtube';
 import Layout from '../../layouts/Layout.astro';
@@ -35,6 +37,7 @@ interface Props {
 const { noticia, prev, next } = Astro.props;
 
 const articleHtml = articleBodyMarkdownToHtml(noticia.body);
+const minutos = readingMinutes(noticia.body);
 
 const { title, category } = noticia.data;
 const author = (noticia.data.author ?? '').trim();
@@ -94,6 +97,8 @@ const jsonLd = {
               <span class="text-gray-400 normal-case tracking-normal font-sans font-medium">{author}</span>
             </>
           ) : null}
+          <span class="text-gray-600" aria-hidden="true">•</span>
+          <span class="text-gray-500 normal-case tracking-normal font-sans font-semibold">{minutos} min de lectura</span>
         </div>
         <h1 class="font-serif text-4xl md:text-5xl text-white leading-tight mb-8">
           {title}
@@ -137,6 +142,12 @@ const jsonLd = {
           ) : null}
         </div>
       ) : null}
+
+      <div class="mt-10">
+        <ShareButtons url={canonicalUrl} title={title} />
+      </div>
+
+      <NewsletterSignup />
 
       <footer class="mt-12 md:mt-16 pt-8 border-t border-white/10">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">

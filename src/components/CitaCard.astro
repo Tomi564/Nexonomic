@@ -1,0 +1,38 @@
+---
+/** Tarjeta de cita (mismo diseño que /citas). Si hay `authorHref`, el nombre enlaza a la página del invitado. */
+import { formatDate } from '../utils/noticias';
+
+interface Props {
+  text: string;
+  author: string;
+  role?: string;
+  fecha?: string;
+  authorHref?: string;
+}
+
+const { text, author, role = '', fecha = '', authorHref } = Astro.props;
+---
+
+<article class="group relative p-8 bg-white/5 border border-white/10 rounded-3xl hover:border-accent/50 transition-all duration-300">
+  <span class="absolute -top-4 left-6 text-6xl text-accent/20 font-serif group-hover:text-accent/40 transition-colors" aria-hidden="true">
+    &quot;
+  </span>
+  <blockquote class="relative z-10">
+    <p class="font-serif text-lg text-gray-200 italic leading-relaxed mb-6 group-hover:text-white transition-colors">
+      &quot;{text}&quot;
+    </p>
+    <footer class="flex flex-col gap-1">
+      <cite class="font-sans text-accent font-bold not-italic tracking-wider uppercase text-xs">
+        {authorHref ? (
+          <a href={authorHref} class="hover:text-white transition-colors underline-offset-4 hover:underline">{author}</a>
+        ) : author}
+      </cite>
+      {role ? <span class="text-gray-500 text-xs font-sans">{role}</span> : null}
+      {fecha ? (
+        <time class="text-gray-500 text-xs font-sans mt-2" datetime={fecha}>
+          {formatDate(fecha)}
+        </time>
+      ) : null}
+    </footer>
+  </blockquote>
+</article>

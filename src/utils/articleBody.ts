@@ -31,3 +31,13 @@ export function articleBodyMarkdownToHtml(raw: string): string {
 	}
 	return out;
 }
+
+/** Minutos estimados de lectura (≈200 palabras por minuto, mínimo 1). */
+export function readingMinutes(raw: string): number {
+	const text = cleanArticleBodySource(raw)
+		.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ') // imágenes
+		.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // links → solo el texto
+		.replace(/[#>*_`~\-|\\]/g, ' ');
+	const words = text.split(/\s+/).filter(Boolean).length;
+	return Math.max(1, Math.round(words / 200));
+}

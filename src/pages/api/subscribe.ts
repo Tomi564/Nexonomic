@@ -21,11 +21,18 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   let email = '';
+  let honeypot = '';
   try {
     const body = await request.json();
     email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    honeypot = typeof body?.website === 'string' ? body.website.trim() : '';
   } catch {
     return json({ error: 'Pedido inválido' }, 400);
+  }
+
+  // Campo trampa completado → es un bot. Respondemos OK sin suscribir a nadie.
+  if (honeypot) {
+    return json({ ok: true }, 200);
   }
 
   if (!email || email.length > 254 || !EMAIL_RE.test(email)) {

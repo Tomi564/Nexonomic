@@ -1,13 +1,16 @@
 ---
 import QuotesCarousel from './QuotesCarousel.astro';
 import { getCitas } from '../utils/citas';
+import { getInvitadoHrefMap, normalizeName } from '../utils/invitados';
 
 const citas = getCitas();
+const hrefs = await getInvitadoHrefMap();
 const quotes = citas.map((c) => ({
   slug: c.slug,
   author: c.author,
   role: c.role,
   text: c.text,
+  authorHref: hrefs.get(normalizeName(c.author)),
 }));
 ---
 

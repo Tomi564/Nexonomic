@@ -10,6 +10,7 @@ Hecho con [Astro](https://astro.build), Tailwind CSS y [Keystatic](https://keyst
   - `noticias/`: artículos (`/blog/...`)
   - `programas/`: episodios con video de YouTube (`/programas/...`)
   - `citas/`: frases para el carrusel del inicio y `/citas`
+  - Invitados (`/invitados/...`): no se cargan aparte. Se arman solos juntando el campo "Invitado" de Programas y el "Autor" de Citas (mismo nombre = misma persona, sin importar tildes)
 - **Páginas**: se generan estáticas en cada build. Cada commit en `main`, incluidos los que hace Keystatic, dispara un nuevo deploy en Netlify.
 - **En servidor (funciones de Netlify)**: solo `/api/subscribe` (newsletter), `/api/keystatic/*` (login del panel) y `/keystatic`.
 - **Formulario de contacto**: Netlify Forms (formulario `contacto`; `public/netlify-forms.html` es el formulario de registro).
@@ -30,6 +31,7 @@ Hecho con [Astro](https://astro.build), Tailwind CSS y [Keystatic](https://keyst
 | `KIT_API_KEY` | Suscripción al newsletter (Kit / ConvertKit) |
 | `KIT_FORM_ID` | Opcional. ID del formulario de Kit (por defecto `9228149`) |
 | `PUBLIC_INSTAGRAM_URL`, `PUBLIC_YOUTUBE_URL`, `PUBLIC_LINKEDIN_URL` | Opcionales. Redes del footer |
+| `PUBLIC_UMAMI_WEBSITE_ID` (+ opcional `PUBLIC_UMAMI_SRC`) o `PUBLIC_PLAUSIBLE_DOMAIN` | Opcional. Estadísticas de visitas sin cookies. Si no se cargan, no se agrega ningún script |
 | `PUBLIC_RADIO_STREAM_URL`, `PUBLIC_RADIO_PROGRAM_TITLE`, `PUBLIC_RADIO_PROGRAM_TAGLINE` | Opcionales. Sección de radio |
 
 ## Otros archivos
