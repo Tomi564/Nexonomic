@@ -11,7 +11,7 @@
 
     <div class="hidden md:flex items-center gap-6 lg:gap-8 overflow-visible min-w-0">
       <a href="/#about" data-nav="about" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">El Proyecto</a>
-      <a href="/programas" class="relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Programas</a>
+      <a href="/programas" data-nav="programas" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Programas</a>
       <a href="/#blog" data-nav="blog" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Artículos</a>
       <a href="/#citas" data-nav="citas" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Citas</a>
       <a href="/#radio" data-nav="radio" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Radio</a>
@@ -78,7 +78,24 @@
    * script se ejecuta una sola vez. Por eso todo lo que toca elementos del DOM se vuelve a
    * enganchar en cada `astro:page-load` (que también se dispara en la primera carga).
    */
-  const SECTIONS = ['about', 'blog', 'citas', 'radio', 'contact'];
+  /** Secciones del inicio, en orden: [id de la sección, valor de data-nav del link]. */
+  const SECTIONS: Array<[string, string]> = [
+    ['about', 'about'],
+    ['programas-preview', 'programas'],
+    ['blog', 'blog'],
+    ['citas', 'citas'],
+    ['radio', 'radio'],
+    ['contact', 'contact'],
+  ];
+
+  /** Fuera del inicio: se marca el link de la sección según la URL (/programas/..., /blog/..., /citas). */
+  function activeFromPath(): string | null {
+    const path = window.location.pathname;
+    if (path.startsWith('/programas')) return 'programas';
+    if (path.startsWith('/blog')) return 'blog';
+    if (path.startsWith('/citas')) return 'citas';
+    return null;
+  }
 
   function initMobileMenu() {
     const menuBtn = document.getElementById('menu-btn');
@@ -133,13 +150,13 @@
     const navEl = document.querySelector('nav');
     const marker = (navEl ? navEl.getBoundingClientRect().height : 80) + 24;
     let active: string | null = null;
-    for (const id of SECTIONS) {
+    for (const [id, nav] of SECTIONS) {
       const el = document.getElementById(id);
       if (!el) continue;
-      if (active === null) active = id;
-      if (el.getBoundingClientRect().top <= marker) active = id;
+      if (active === null) active = nav;
+      if (el.getBoundingClientRect().top <= marker) active = nav;
     }
-    return active; // null fuera del inicio (no hay secciones): ningún link marcado
+    return active ?? activeFromPath();
   }
 
   let scrollSpyTicking = false;
