@@ -10,7 +10,7 @@ Hecho con [Astro](https://astro.build), Tailwind CSS y [Keystatic](https://keyst
   - `noticias/`: artículos (`/blog/...`)
   - `programas/`: episodios con video de YouTube (`/programas/...`)
   - `citas/`: frases para el carrusel del inicio y `/citas`
-  - Invitados (`/invitados/...`): no se cargan aparte. Se arman solos juntando el campo "Invitado" de Programas y el "Autor" de Citas (mismo nombre = misma persona, sin importar tildes)
+  - Invitados (`/invitados/...`): no se cargan aparte. Hay una página por cada "Invitado" de Programas; si una Cita tiene el mismo autor (sin importar tildes), aparece en su página. Los autores de citas que no fueron entrevistados no tienen página
 - **Páginas**: se generan estáticas en cada build. Cada commit en `main`, incluidos los que hace Keystatic, dispara un nuevo deploy en Netlify.
 - **En servidor (funciones de Netlify)**: solo `/api/subscribe` (newsletter), `/api/keystatic/*` (login del panel) y `/keystatic`.
 - **Formulario de contacto**: Netlify Forms (formulario `contacto`; `public/netlify-forms.html` es el formulario de registro).

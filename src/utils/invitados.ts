@@ -1,7 +1,8 @@
 /**
- * Invitados: se arman solos cruzando Programas (campo "Invitado") y Citas (campo "Autor").
- * No hay que cargar nada extra en Keystatic: si el nombre coincide (sin importar tildes ni
- * mayúsculas), el programa, las citas y las notas quedan en la misma página /invitados/<slug>.
+ * Invitados = personas entrevistadas en el programa (campo "Invitado" de cada Programa).
+ * No hay que cargar nada extra en Keystatic. Si una Cita tiene como autor a un invitado
+ * (mismo nombre, sin importar tildes ni mayúsculas), se suma a su página /invitados/<slug>.
+ * Los autores de citas que NO fueron entrevistados no tienen página.
  */
 import { getCitas, type CitaEntry } from './citas';
 import { getNoticias, sortNoticiasRecentFirst, type NoticiaEntry } from './noticias';
@@ -40,7 +41,7 @@ export function invitadoHref(name: string): string {
 
 let cache: Promise<Invitado[]> | null = null;
 
-/** Todos los invitados, los que tienen episodio primero (más reciente primero) y luego alfabético. */
+/** Todos los invitados, ordenados por su episodio más reciente. */
 export function getInvitados(): Promise<Invitado[]> {
   cache ??= buildInvitados();
   return cache;
@@ -53,6 +54,7 @@ async function buildInvitados(): Promise<Invitado[]> {
 
   const byKey = new Map<string, Invitado>();
   const ensure = (name: string): Invitado | null => {
+    // Solo se crean invitados desde Programas (ver más abajo).
     const key = normalizeName(name);
     const slug = invitadoSlug(name);
     if (!key || !slug) return null;
@@ -72,8 +74,8 @@ async function buildInvitados(): Promise<Invitado[]> {
   }
 
   for (const c of citas) {
-    const inv = ensure(c.author);
-    if (!inv) continue;
+    const inv = byKey.get(normalizeName(c.author));
+    if (!inv) continue; // autor de cita que no pasó por el programa: sin página
     inv.citas.push(c);
     if (!inv.role && c.role) inv.role = c.role.trim();
   }
@@ -89,10 +91,8 @@ async function buildInvitados(): Promise<Invitado[]> {
     });
   }
 
-  return [...byKey.values()].sort((a, b) => {
-    if (a.programas.length !== b.programas.length) return b.programas.length - a.programas.length;
-    return a.name.localeCompare(b.name, 'es');
-  });
+  // byKey conserva el orden de inserción: programas ya vienen del más reciente al más viejo.
+  return [...byKey.values()];
 }
 
 /** Mapa nombre normalizado → href, para enlazar nombres desde otras páginas. */

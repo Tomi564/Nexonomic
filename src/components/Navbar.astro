@@ -9,9 +9,10 @@
       <img src="/assets/img/Nexonomic_Logo_K_07.png" class="h-14 md:h-20 w-auto object-contain" alt="Nexonomic — Inicio" width="1600" height="502" />
     </a>
 
-    <div class="hidden md:flex items-center gap-6 lg:gap-8 overflow-visible min-w-0">
+    <div class="hidden xl:flex items-center gap-8 overflow-visible min-w-0 whitespace-nowrap">
       <a href="/#about" data-nav="about" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">El Proyecto</a>
       <a href="/programas" data-nav="programas" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Programas</a>
+      <a href="/invitados" data-nav="invitados" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Invitados</a>
       <a href="/#blog" data-nav="blog" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Artículos</a>
       <a href="/#citas" data-nav="citas" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Citas</a>
       <a href="/#radio" data-nav="radio" class="nav-link relative text-sm font-sans text-gray-300 hover:text-white transition-colors uppercase tracking-wider font-bold pb-1.5">Radio</a>
@@ -20,7 +21,7 @@
       </a>
     </div>
 
-    <button id="menu-btn" type="button" class="md:hidden text-white relative p-2" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+    <button id="menu-btn" type="button" class="xl:hidden text-white relative p-2" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
       <svg id="icon-open" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
       </svg>
@@ -30,15 +31,16 @@
     </button>
   </div>
 
-  <!-- Dropdown mobile menu: dentro del nav pero con fondo sólido y sin cubrir toda la pantalla -->
+  <!-- Menú desplegable (celular, tablet y notebooks chicas < 1280px): el menú completo no entra en una línea -->
   <div
     id="mobile-menu"
-    class="md:hidden overflow-hidden transition-all duration-300 ease-in-out"
+    class="xl:hidden overflow-hidden transition-all duration-300 ease-in-out"
     style="max-height: 0; background-color: #050708; border-top: 1px solid rgba(255,255,255,0.08);"
   >
     <div class="flex flex-col items-center gap-8 py-10">
       <a href="/#about" class="mobile-link text-xl font-sans font-bold text-white hover:text-accent transition-colors tracking-wide uppercase">El Proyecto</a>
       <a href="/programas" class="mobile-link text-xl font-sans font-bold text-white hover:text-accent transition-colors tracking-wide uppercase">Programas</a>
+      <a href="/invitados" class="mobile-link text-xl font-sans font-bold text-white hover:text-accent transition-colors tracking-wide uppercase">Invitados</a>
       <a href="/#blog" class="mobile-link text-xl font-sans font-bold text-white hover:text-accent transition-colors tracking-wide uppercase">Artículos</a>
       <a href="/#citas" class="mobile-link text-xl font-sans font-bold text-white hover:text-accent transition-colors tracking-wide uppercase">Citas</a>
       <a href="/#radio" class="mobile-link text-xl font-sans font-bold text-white hover:text-accent transition-colors tracking-wide uppercase">Radio</a>
@@ -92,6 +94,7 @@
   function activeFromPath(): string | null {
     const path = window.location.pathname;
     if (path.startsWith('/programas')) return 'programas';
+    if (path.startsWith('/invitados')) return 'invitados';
     if (path.startsWith('/blog')) return 'blog';
     if (path.startsWith('/citas')) return 'citas';
     return null;
